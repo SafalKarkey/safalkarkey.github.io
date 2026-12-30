@@ -27,7 +27,7 @@ declare class HTMLRewriter {
 const SITE = "https://safalkarki7.com.np";
 const MEDIA = "https://media.safalkarki7.com.np";
 const PER_PAGE = 20;
-const ABOUT = "Notes by Safal Karki, AI security engineer in Nepal.";
+const ABOUT = "Stuff written by me";
 const COLUMNS =
     "slug, title, summary, published_at, updated_at, (SELECT group_concat(tag) FROM post_tags t WHERE t.post_id = p.id) tags";
 
