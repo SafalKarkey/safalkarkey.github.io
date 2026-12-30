@@ -204,7 +204,7 @@ figcaption { margin-top: 12px; font-size: 16px; color: var(--on-dark-soft); }
 .links a { padding-block: 9px; color: var(--red-text); font-weight: 650; }
 
 /* Contact */
-.contact .scene { bottom: 60px; }
+.contact .scene { bottom: 108px; }
 .contact { display: flex; flex-direction: column; min-height: max(100svh, 780px); }
 .contact-text { position: relative; flex: 1; padding: clamp(72px, 12svh, 130px) max(5vw, 20px, calc((100vw - 1280px) / 2)) 330px; }
 .contact-text h2 { max-width: 11ch; font-size: clamp(42px, 6.4vw, 92px); line-height: 0.98; }
@@ -223,6 +223,9 @@ figcaption { margin-top: 12px; font-size: 16px; color: var(--on-dark-soft); }
     color: var(--on-dark-soft);
     font-size: 16px;
 }
+.useful { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; width: 100%; }
+.useful h3 { color: var(--on-dark); font-size: inherit; }
+.useful a { display: inline-flex; align-items: center; min-height: 44px; }
 .foot button { min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
 
 /* Moon */
@@ -405,7 +408,7 @@ figcaption { margin-top: 12px; font-size: 16px; color: var(--on-dark-soft); }
 @media (max-width: 760px) {
     .hero { height: max(100svh, 760px); max-height: none; }
     .hero .scene { top: 50%; }
-    .contact .scene { top: auto; bottom: 88px; height: 420px; }
+    .contact .scene { top: auto; bottom: 136px; height: 420px; }
     .contact-text { padding-bottom: 390px; }
     .hero-text { padding-top: 76px; }
     .deva { margin-top: 8px; }

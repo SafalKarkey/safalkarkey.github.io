@@ -3,7 +3,7 @@ import Moon from "./components/Moon.jsx";
 import Scene from "./components/Scene.jsx";
 import Synapse from "./components/Synapse.jsx";
 import { useMotion } from "./components/useMotion.js";
-import { EDUCATION, EMAIL, NAV, PROJECTS, QUOTES, SKILLS, SOCIALS, TIMELINE } from "./data.js";
+import { EDUCATION, EMAIL, NAV, PROJECTS, QUOTES, SKILLS, SOCIALS, TIMELINE, USEFUL_LINKS } from "./data.js";
 
 const nepalTime = () =>
     new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kathmandu", hour: "numeric", minute: "2-digit" }).format(new Date());
@@ -109,6 +109,10 @@ function Contact({ night }) {
                 <p className="copied" role="status">{copied}</p>
             </div>
             <div className="foot">
+                <nav className="useful" aria-labelledby="useful-title">
+                    <h3 id="useful-title">Useful links</h3>
+                    {USEFUL_LINKS.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
+                </nav>
                 <button type="button" onClick={() => setQuote((quote + 1) % QUOTES.length)} title="Show another quote">
                     “{text}” {author}
                 </button>
