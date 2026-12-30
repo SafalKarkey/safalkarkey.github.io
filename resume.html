@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Resume builder, Safal Karki</title>
+    <meta
+      name="description"
+      content="Write a clean one-column resume, adjust the layout and save it as a PDF. Everything stays in your browser."
+    />
+    <link rel="canonical" href="https://safalkarki7.com.np/resume" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://safalkarki7.com.np/resume" />
+    <meta property="og:title" content="Resume builder" />
+    <meta property="og:description" content="Write a clean one-column resume and save it as a PDF, all in your browser." />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <script>
+      // Before first paint: dark unless the visitor has chosen daylight.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("portfolio-mode");
+        } catch (e) {}
+        document.documentElement.dataset.theme = saved || "dark";
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,100..800&display=swap"
+      rel="stylesheet"
+    />
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300..900&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>The resume builder runs entirely in your browser, so it needs JavaScript.</noscript>
+    <script type="module" src="/src/resume/main.jsx"></script>
+  </body>
+</html>

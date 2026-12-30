@@ -1,37 +1,4 @@
-/* First light on the range above Pokhara.
-   Every colour in the page is one that appears in the scene. */
-
-:root {
-    color-scheme: light;
-    --bg: #ffffff;
-    --ink: #0d2f42;
-    --soft: #44606f;
-    --rule: #c9d6dc;
-    --lake: #0d2f42;
-    --red: #c21f3a;
-    --red-text: #b51a34;
-    --field: #ffd0b0;
-    --field-ink: #0d2f42;
-    --cell: #ffe3cf;
-    --pulse: #ffffff;
-    --on-dark: #ffffff;
-    --on-dark-soft: #bcd0da;
-}
-
-:root[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0a2130;
-    --ink: #f2f6f7;
-    --soft: #a9c0cb;
-    --rule: #2a4759;
-    --lake: #061722;
-    --red: #b01c35;
-    --red-text: #ff8b95;
-    --field: #143a4f;
-    --field-ink: #f2f6f7;
-    --cell: #0f3044;
-    --pulse: #2f6f8a;
-}
+@import "./base.css";
 
 .day {
     --sky-top: #8fc3d6;
@@ -73,30 +40,6 @@
     --star: 0.9;
 }
 
-* { box-sizing: border-box; margin: 0; min-width: 0; }
-
-html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
-
-body {
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 18px/1.55 "Anek Devanagari", "Noto Sans Devanagari", system-ui, sans-serif;
-    overflow-x: clip;
-    -webkit-font-smoothing: antialiased;
-}
-
-h1, h2 { font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; text-wrap: balance; }
-h2 { font-size: clamp(34px, 4.6vw, 60px); line-height: 1.04; }
-h3 { font-size: clamp(22px, 2vw, 27px); font-weight: 700; line-height: 1.2; }
-p { text-wrap: pretty; }
-a { color: inherit; text-underline-offset: 0.2em; }
-img { display: block; max-width: 100%; height: auto; }
-ol, ul { list-style: none; padding: 0; }
-code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-::selection { background: var(--red); color: #fff; }
-
 .band {
     padding-block: clamp(64px, 9vw, 136px);
     padding-inline: max(5vw, 20px, calc((100vw - 1280px) / 2));
@@ -104,24 +47,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .skip { position: fixed; left: 16px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--red); color: #fff; }
 .skip:focus { top: 12px; }
-
-.actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 50px;
-    padding: 9px 22px 7px;
-    border: 2px solid currentColor;
-    border-radius: 4px;
-    background: none;
-    font-size: 18px;
-    font-weight: 650;
-    line-height: 1.2;
-    text-decoration: none;
-    transition: background-color 0.18s, color 0.18s, border-color 0.18s;
-}
-.btn.solid { background: var(--red); border-color: var(--red); color: #fff; }
-.btn:active { transform: translateY(1px); }
 
 /* Header */
 .top {
@@ -143,8 +68,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top nav { display: flex; }
 .top nav a { padding: 12px 13px 10px; font-size: 17px; font-weight: 550; text-decoration: none; }
 .top nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--red); }
-.icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; }
-.icon svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-button { display: none; }
 
 /* Scene */
@@ -458,7 +381,6 @@ figcaption { margin-top: 12px; font-size: 16px; color: var(--on-dark-soft); }
 @media print { .motion [data-reveal] { opacity: 1 !important; translate: none !important; clip-path: none !important; } }
 
 @media (hover: hover) {
-    .btn:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
     .hero .btn:hover, .contact .btn:hover { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--sky-top); }
     .proton .btn:hover { background: #fff; border-color: #fff; color: #0d2f42; }
     .shot:hover img { transform: scale(1.035); }
@@ -501,9 +423,4 @@ figcaption { margin-top: 12px; font-size: 16px; color: var(--on-dark-soft); }
 @media (max-width: 420px) {
     .hero .btn { padding-inline: 16px; }
     .contact-text .email { font-size: 5.9vw; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    *, *::before, *::after { transition: none !important; animation: none !important; }
 }

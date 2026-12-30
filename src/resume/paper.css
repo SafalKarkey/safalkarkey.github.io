@@ -1,0 +1,64 @@
+/* The printed sheet. Sizes are multiples of --s, the base text size, and were
+   measured from the original CV. Nothing here follows the site theme. */
+
+.paper {
+    color-scheme: light;
+    width: var(--sheet-w);
+    padding: var(--margin-y) 53px;
+    background: #fff;
+    color: var(--text);
+    font: 300 calc(var(--s) * 1.1333) / var(--leading) var(--family);
+    font-stretch: 100%;
+    font-optical-sizing: none;
+    letter-spacing: normal;
+    overflow-wrap: break-word;
+    text-rendering: geometricPrecision;
+}
+.paper h1, .paper h2, .paper h3 { font-family: inherit; font-stretch: 100%; font-weight: 700; letter-spacing: normal; text-wrap: wrap; }
+.paper p { text-wrap: wrap; }
+.paper a { text-decoration: none; }
+
+/* Block edges never collapse, so measured heights add up exactly. */
+.p-block { display: flow-root; }
+
+.p-header { padding: calc(var(--s) * 0.16) 0 calc(var(--s) * 0.62); text-align: center; }
+.p-header h1 { font-size: calc(var(--s) * 2.2); line-height: 1.41; }
+.p-job { font-weight: 400; }
+.p-contact { display: flex; flex-wrap: wrap; justify-content: center; column-gap: calc(var(--s) * 0.68); margin-top: calc(var(--s) * 0.2); font-size: var(--s); }
+.p-contact span { display: inline-flex; align-items: center; }
+.p-contact svg { flex: none; width: calc(var(--s) * 0.89); height: calc(var(--s) * 0.89); margin: 0 calc(var(--s) * 0.44) 0.24em 0; fill: currentColor; }
+
+.p-divider { height: 1px; margin: calc(var(--s) * 1.4 * var(--spacing)) 0 calc(var(--s) * 1.19 * var(--spacing)); background: #e2e8f0; }
+.no-dividers .p-divider { background: none; }
+.p-section h2 { padding-bottom: 0.5px; margin-bottom: calc(var(--s) * 0.36); border-bottom: 1px solid #000; font-size: calc(var(--s) * 1.5333); line-height: var(--leading); text-transform: uppercase; }
+.sheet > .p-block:first-child .p-divider { display: none; }
+.p-end .p-divider { margin-bottom: 0; }
+
+.p-entry { padding-top: calc(var(--s) * 1.13 * var(--spacing)); }
+.p-entry.first, .sheet > .p-block:first-child .p-entry { padding-top: 0; }
+.p-entry h3 { font-size: calc(var(--s) * 1.3333); line-height: var(--leading); }
+.p-company { display: flex; justify-content: space-between; gap: 16px; margin-top: calc(var(--s) * -0.14); padding-right: 3px; font-weight: 700; }
+.p-company span:last-child { flex: none; max-width: 60%; text-align: right; }
+.p-sub { margin-top: calc(var(--s) * -0.06); font-weight: 400; }
+.p-dot { margin-inline: 4px; }
+/* Hung with a negative indent, not positioned: positioned text is written to the PDF
+   after everything else, which scrambles the order resume parsers read. */
+.p-bullet { padding-left: calc(var(--s) * 0.55); text-indent: calc(var(--s) * -0.68); }
+.p-bullet > span { display: inline-block; width: calc(var(--s) * 0.68); text-indent: 0; }
+.p-skill { padding-top: calc(var(--s) * 0.76 * var(--spacing)); }
+
+.measure { position: absolute; top: 0; left: -9999px; visibility: hidden; padding-block: 0; }
+
+.sheets { display: grid; justify-content: center; gap: 24px; }
+.sheet { min-height: var(--sheet-h); }
+
+@media screen { .print-only { height: 0; overflow: hidden; visibility: hidden; } }
+
+@media print {
+    html, body { background: #fff !important; }
+    .editor, .measure { display: none !important; }
+    .stage, .sheets { display: block; zoom: 1 !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+    .sheet { min-height: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .sheet:not(:last-child) { break-after: page; }
+    .paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
