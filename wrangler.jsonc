@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // Settings of the Pages project. While this file exists, the same settings cannot be edited in the dashboard.
+  "name": "safalkarkey-github-io",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2025-07-19",
+  // Posts are written in the admin panel (admin.safalkarki7.com.np), which also owns the tables. This site only reads.
+  "d1_databases": [
+    { "binding": "BLOG_DB", "database_name": "blog", "database_id": "d1eb1c27-ca2b-4852-b1bb-5a4060fba75f" }
+  ]
+}

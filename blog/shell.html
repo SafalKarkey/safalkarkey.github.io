@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Blog, Safal Karki</title>
+    <meta name="description" content="" />
+    <meta property="og:image" content="https://safalkarki7.com.np/assets/og.jpg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="Safal Karki, blog" href="/blog/rss.xml" />
+    <script>
+      // Before first paint: dark unless the visitor has chosen daylight.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("portfolio-mode");
+        } catch (e) {}
+        document.documentElement.dataset.theme = saved || "dark";
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,100..800&family=JetBrains+Mono&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="top">
+      <a href="/">Safal Karki</a>
+      <a href="/blog">Blog</a>
+      <button type="button" class="icon" id="theme" aria-label="Switch between daylight and night">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
+      </button>
+    </header>
+    <!-- Filled by functions/blog/[[path]].ts -->
+    <main id="content"></main>
+    <footer>
+      <a href="/">Portfolio</a>
+      <a href="/blog/rss.xml">RSS feed</a>
+      <a href="mailto:contact@safalkarki7.com.np">contact@safalkarki7.com.np</a>
+    </footer>
+    <script type="module" src="/src/blog/main.js"></script>
+  </body>
+</html>

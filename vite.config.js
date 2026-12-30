@@ -15,7 +15,8 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       // resume.html is served at /resume, by Vite in dev and by Cloudflare Pages.
-      input: [path.resolve(root, "index.html"), path.resolve(root, "resume.html")],
+      // blog/shell.html is the empty page that functions/blog fills with posts.
+      input: ["index.html", "resume.html", "blog/shell.html"].map((file) => path.resolve(root, file)),
     },
   },
 });

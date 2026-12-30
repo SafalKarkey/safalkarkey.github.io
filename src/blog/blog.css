@@ -1,0 +1,48 @@
+/* The blog. Colours and type come from base.css; the HTML from functions/blog/[[path]].ts. */
+
+.top, main, footer { padding-inline: max(5vw, 20px, calc((100vw - 760px) / 2)); }
+.skip { position: fixed; left: 16px; top: -80px; z-index: 30; padding: 10px 16px; background: var(--red); color: #fff; }
+.skip:focus { top: 12px; }
+
+.top { display: flex; align-items: center; gap: 22px; min-height: 72px; }
+.top a { padding-block: 12px 10px; font-weight: 550; text-decoration: none; }
+.top a:first-child { font-weight: 800; }
+.top .icon { margin: 0 -11px 0 auto; }
+
+main { min-height: calc(100svh - 160px); padding-block: clamp(28px, 6vw, 64px) 88px; }
+h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.04; overflow-wrap: anywhere; }
+.lead { margin-top: 14px; color: var(--soft); font-size: 20px; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; color: var(--soft); font-size: 16px; }
+.meta a { padding-block: 4px; color: var(--red-text); font-weight: 600; }
+
+.posts { margin-top: 40px; }
+.posts li { display: grid; gap: 4px; padding-block: 24px 22px; border-top: 1px solid var(--rule); }
+.posts h2 { font-size: clamp(24px, 3vw, 32px); font-stretch: 100%; line-height: 1.15; overflow-wrap: anywhere; }
+.posts h2 a { text-decoration: none; }
+.pages { display: flex; justify-content: space-between; margin-top: 24px; font-weight: 600; }
+
+.prose { margin-top: 40px; font-size: 19px; line-height: 1.65; overflow-wrap: anywhere; }
+.prose > * + * { margin-top: 1.1em; }
+.prose :is(h1, h2) { margin-top: 1.7em; font-size: 32px; line-height: 1.15; }
+.prose :is(h3, h4, h5, h6) { margin-top: 1.5em; font-size: 23px; font-weight: 700; }
+.prose > :first-child { margin-top: 0; }
+.prose :is(h1, h2, h3, h4, h5, h6) + * { margin-top: 0.5em; }
+.prose ul { padding-left: 1.3em; list-style: disc; }
+.prose ol { padding-left: 1.5em; list-style: decimal; }
+.prose li + li { margin-top: 0.35em; }
+.prose a { text-decoration-color: var(--red-text); text-decoration-thickness: 2px; }
+.prose img { border-radius: 4px; }
+.prose code { padding: 0.1em 0.35em; border-radius: 3px; background: var(--cell); font-size: 0.86em; }
+.prose pre { padding: 18px 20px; border-radius: 4px; background: var(--lake); color: var(--on-dark); font-size: 16px; line-height: 1.55; overflow-x: auto; }
+.prose pre code { padding: 0; background: none; font-size: inherit; overflow-wrap: normal; }
+.prose blockquote { padding-left: 20px; border-left: 4px solid var(--red); color: var(--soft); }
+.prose hr { border: 0; border-top: 1px solid var(--rule); }
+.prose table { display: block; border-collapse: collapse; overflow-x: auto; }
+.prose :is(th, td) { padding: 8px 16px 6px 0; border-bottom: 1px solid var(--rule); text-align: left; }
+
+footer { display: flex; flex-wrap: wrap; gap: 0 24px; padding-block: 16px; border-top: 1px solid var(--rule); color: var(--soft); font-size: 16px; }
+footer a { padding-block: 10px; }
+
+@media (hover: hover) {
+    .top a:hover, .posts h2 a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+}
