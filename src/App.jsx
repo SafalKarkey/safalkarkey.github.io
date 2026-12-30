@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import Moon from "./components/Moon.jsx";
 import Scene from "./components/Scene.jsx";
 import Synapse from "./components/Synapse.jsx";
-import Triage from "./components/Triage.jsx";
+import { useMotion } from "./components/useMotion.js";
 import { EDUCATION, EMAIL, NAV, PROJECTS, QUOTES, SKILLS, SOCIALS, TIMELINE } from "./data.js";
 
 const nepalTime = () =>
@@ -91,9 +92,8 @@ function Contact({ night }) {
     };
     const [text, author] = QUOTES[quote];
 
-    // The page ends on the other half of the day from the one it opened with.
     return (
-        <footer className={`contact ${night ? "day" : "night"}`} id="contact">
+        <footer className={`contact ${night ? "night" : "day"}`} id="contact">
             <Scene />
             <div className="contact-text">
                 <h2>Need someone on watch?</h2>
@@ -138,6 +138,7 @@ function Timeline({ entries }) {
 export default function App() {
     const [night, setNight] = useState(() => document.documentElement.dataset.theme === "dark");
     const [ip, setIp] = useState(null);
+    useMotion();
 
     // Served by the Cloudflare Pages Function in functions/ip.ts. Absent in dev.
     useEffect(() => {
@@ -153,7 +154,7 @@ export default function App() {
         const next = night ? "light" : "dark";
         document.documentElement.dataset.theme = next;
         try {
-            localStorage.setItem("portfolio-scene", next);
+            localStorage.setItem("portfolio-mode", next);
         } catch {
             // Storage can be blocked; the choice then lasts for this visit.
         }
@@ -168,7 +169,13 @@ export default function App() {
                 <section className={`hero ${night ? "night" : "day"}`} id="home">
                     <Scene live />
                     <div className="hero-text">
-                        <h1>Safal Karki</h1>
+                        <h1 aria-label="Safal Karki">
+                            {["Safal", "Karki"].map((word, w) => (
+                                <span key={word} className="word" aria-hidden="true">
+                                    {[...word].map((c, i) => <span key={i} style={{ "--i": w * 5 + i }}>{c}</span>)}
+                                </span>
+                            ))}
+                        </h1>
                         <p className="deva" lang="ne">सफल कार्की</p>
                         <p className="role">
                             AI security engineer in Nepal. I test LLM agents, map attack paths and turn what I find into defenses.
@@ -177,8 +184,9 @@ export default function App() {
                             <a className="btn solid" href="#projects">See my work</a>
                             <a className="btn" href="/assets/Resume.pdf" download>Download resume</a>
                         </div>
-                        <p className="clock"><Clock /> in Nepal, {night ? "night view" : "day view"}</p>
+                        <p className="clock"><Clock /> in Nepal</p>
                     </div>
+                    <Moon ip={ip} />
                 </section>
 
                 <section className="band about" id="about">
@@ -205,14 +213,13 @@ export default function App() {
                 </section>
 
                 <section className="band proton" aria-labelledby="proton-title">
+                    {[0, 1, 5, 6].map((g) => <span key={g} className="ring" style={{ "--g": g }} aria-hidden="true" />)}
                     <h2 id="proton-title">Proton Mail lists me as a security contributor</h2>
                     <div>
                         <p>For helping improve Proton Mail security through responsible disclosure.</p>
                         <a className="btn" href="https://proton.me/blog/protonmail-security-contributors" {...external}>See the list</a>
                     </div>
                 </section>
-
-                <Triage ip={ip} />
 
                 <section className="band experience" id="experience">
                     <h2>Experience</h2>

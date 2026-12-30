@@ -16,14 +16,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
     <script>
-      // Before first paint: a saved choice, otherwise day or night as it is in Nepal now (UTC+5:45).
+      // Before first paint: dark unless the visitor has chosen daylight.
       (function () {
         var saved = null;
         try {
-          saved = localStorage.getItem("portfolio-scene");
+          saved = localStorage.getItem("portfolio-mode");
         } catch (e) {}
-        var hour = new Date(Date.now() + 345 * 60000).getUTCHours();
-        document.documentElement.dataset.theme = saved || (hour >= 6 && hour < 18 ? "light" : "dark");
+        document.documentElement.dataset.theme = saved || "dark";
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

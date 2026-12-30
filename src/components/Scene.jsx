@@ -170,9 +170,17 @@ export default function Scene({ live = false }) {
                         <stop offset="1" style={{ stopColor: "var(--sun)" }} stopOpacity="0" />
                     </radialGradient>
                 </defs>
-                <g className="stars">{STARS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
+                <g className="stars">
+                    {[0, 1, 2].map((g) => (
+                        <g key={g} className="twinkle" style={{ "--g": g }}>
+                            {STARS.filter((_, i) => i % 3 === g).map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}
+                        </g>
+                    ))}
+                    <path className="meteor" d="M0 0L-150 -52" />
+                    <path className="meteor second" d="M0 0L-110 -44" />
+                </g>
                 <circle className="sunglow" cx="1330" cy="470" r="520" fill={`url(#${id}sun)`} />
-                <path className="moon" d="M1370 118a40 40 0 1 0 38 56a32 32 0 1 1 -38 -56Z" />
+                {!live && <path className="moon" d="M1370 118a40 40 0 1 0 38 56a32 32 0 1 1 -38 -56Z" />}
             </Layer>
             <Layer depth={0.15} view={view}>
                 <path d={FAR.body} className="far" />
@@ -199,7 +207,14 @@ export default function Scene({ live = false }) {
             <Layer depth={0.5} view={view}><path d={HILL_A} className="hill-a" /></Layer>
             <Layer depth={0.65} view={view}>
                 <path d={HILL_B} className="hill-b" />
-                <g className="lamps">{LAMPS.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
+                <g className="lamps">
+                    {/* Ten strips of the valley, lit one after another so each beat travels across it. */}
+                    {Array.from({ length: 10 }, (_, g) => (
+                        <g key={g} className="beat" style={{ "--g": g }}>
+                            {LAMPS.filter(([x]) => Math.floor((x - 180) / 130) === g).map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}
+                        </g>
+                    ))}
+                </g>
             </Layer>
             <Layer depth={0.82} view={view}><path d={TREES} className="trees" /></Layer>
             {live && <Flags view={view} />}
