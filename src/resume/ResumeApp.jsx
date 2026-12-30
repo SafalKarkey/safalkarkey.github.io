@@ -22,7 +22,26 @@ const LISTS = {
 };
 
 const SAVE_DELAY = 400;
-const MAX_FILE = 2_000_000;
+const MAX_FILE = 10_000_000;
+
+const PDF_ERRORS = {
+    locked: "is password protected. Save a copy without the password and import that.",
+    scanned: "has no readable text. It may be a scan or a picture of a resume.",
+    unreadable: "could not be opened as a PDF.",
+    empty: "was read, but no resume sections were found in it.",
+};
+
+/** The PDF reader is large, so it loads only when someone picks a PDF. */
+async function readPdfFile(file) {
+    const [{ readPdf }, worker] = await Promise.all([
+        import("./pdfText.js"),
+        import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
+    ]);
+    const { data, leftovers } = await readPdf(new Uint8Array(await file.arrayBuffer()), worker.default);
+    const resume = parseResume(JSON.stringify(data));
+    if (!hasContent(resume)) throw Object.assign(new Error("empty"), { reason: "empty" });
+    return { resume, leftovers };
+}
 
 const subscribeHash = (fn) => {
     window.addEventListener("hashchange", fn);
@@ -89,6 +108,8 @@ export default function ResumeApp() {
     const [resume, setResume, status] = useSavedResume();
     const [night, setNight] = useState(() => document.documentElement.dataset.theme === "dark");
     const [importError, setImportError] = useState("");
+    const [reading, setReading] = useState(false);
+    const [imported, setImported] = useState(null); // { name, leftovers } after a PDF import
     const tabs = useRef(null);
     const filled = hasContent(resume);
 
@@ -137,21 +158,42 @@ export default function ResumeApp() {
     };
 
     const importFile = async (file) => {
+        const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+        const replace = () => !filled || window.confirm("Replace the resume you are editing with this file?");
         setImportError("");
+        if (file.size > MAX_FILE) {
+            setImportError(`${file.name} is larger than 10 MB. Your current resume is unchanged.`);
+            return;
+        }
+        setReading(true);
         try {
-            if (file.size > MAX_FILE) throw new Error("Too large");
-            const next = parseResume(await file.text());
-            if (filled && !window.confirm("Replace the resume you are editing with this file?")) return;
-            setResume(next);
-            window.location.hash = "preview";
-        } catch {
-            setImportError(`${file.name} is not a resume exported from this page. Your current resume is unchanged.`);
+            if (pdf) {
+                const { resume: next, leftovers } = await readPdfFile(file);
+                if (!replace()) return;
+                setResume((r) => ({ ...next, style: r.style }));
+                setImported({ name: file.name, leftovers });
+                window.location.hash = "contact";
+            } else {
+                const next = parseResume(await file.text());
+                if (!replace()) return;
+                setResume(next);
+                setImported(null);
+                window.location.hash = "preview";
+            }
+        } catch (error) {
+            const problem = pdf
+                ? PDF_ERRORS[error.reason] ?? "could not be read. Check your connection and try again."
+                : "is not a PDF or a resume exported from this page.";
+            setImportError(`${file.name} ${problem} Your current resume is unchanged.`);
+        } finally {
+            setReading(false);
         }
     };
 
     const startOver = () => {
         if (!window.confirm("Erase this resume and start with a blank one? Export it first if you want to keep it.")) return;
         setResume(blankResume());
+        setImported(null);
         window.location.hash = "contact";
     };
 
@@ -187,9 +229,11 @@ export default function ResumeApp() {
                 </nav>
 
                 <main>
+                    {imported && <ImportNote {...imported} onClose={() => setImported(null)} />}
+                    {importError && <p className="error" role="alert">{importError}</p>}
                     {tab === "contact" && (
                         <ContactForm value={resume.contact} onChange={patch("contact")}>
-                            {!filled && <ImportButton label="Import a saved resume" onFile={importFile} />}
+                            {!filled && <ImportButton label="Import a PDF or saved resume" busy={reading} onFile={importFile} />}
                         </ContactForm>
                     )}
                     {list && (
@@ -199,10 +243,9 @@ export default function ResumeApp() {
                     {tab === "summary" && <SummaryForm value={resume.summary} onChange={patch("summary")} />}
                     {tab === "preview" && (
                         <Preview style={resume.style} onStyle={patch("style")} filled={filled} onExport={exportFile} onStartOver={startOver}>
-                            <ImportButton label="Import" onFile={importFile} />
+                            <ImportButton label="Import" busy={reading} onFile={importFile} />
                         </Preview>
                     )}
-                    {importError && <p className="error" role="alert">{importError}</p>}
                     {next && <a className="btn solid next" href={`#${next[0]}`}>Next: {next[1]}</a>}
                 </main>
             </div>
@@ -211,15 +254,34 @@ export default function ResumeApp() {
     );
 }
 
-function ImportButton({ label, onFile }) {
+function ImportNote({ name, leftovers, onClose }) {
+    return (
+        <section className="panel note" aria-label="Import result">
+            <div>
+                <p><strong>Imported {name}. Check each section before you use it.</strong></p>
+                <p>PDFs do not label their contents, so some text may have landed in the wrong field.</p>
+            </div>
+            <button type="button" className="reset" onClick={onClose}>Dismiss</button>
+            {leftovers.length > 0 && (
+                <details open>
+                    <summary>Text with no matching section</summary>
+                    <p>Copy anything you want to keep into another section.</p>
+                    {leftovers.map((text, i) => <pre key={i}>{text}</pre>)}
+                </details>
+            )}
+        </section>
+    );
+}
+
+function ImportButton({ label, busy, onFile }) {
     const input = useRef(null);
     return (
         <>
-            <button type="button" className="btn" onClick={() => input.current.click()}>{label}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => input.current.click()}>{busy ? "Reading…" : label}</button>
             <input
                 ref={input}
                 type="file"
-                accept=".json,application/json"
+                accept=".pdf,.json,application/pdf,application/json"
                 hidden
                 onChange={(e) => {
                     const [file] = e.target.files;

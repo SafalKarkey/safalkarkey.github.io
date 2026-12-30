@@ -37,8 +37,8 @@ export default function Preview({ style, onStyle, filled, onExport, onStartOver,
             </div>
             <p className="hint">
                 {filled
-                    ? "Download opens your print window: choose “Save as PDF” there. Export saves an editable copy, to back up or move to another browser."
-                    : "Your resume is blank. Fill in a section, or import one you exported earlier."}
+                    ? "Download opens your print window: choose “Save as PDF” there. Export saves an editable copy, to back up or move to another browser. Import takes that copy, or an existing resume as a PDF."
+                    : "Your resume is blank. Fill in a section, or import a PDF or a copy you exported earlier."}
             </p>
             <div className="toolbar" role="group" aria-label="Formatting">
                 <Choice label="Font" value={style.font} options={Object.keys(FONTS).map((f) => [f, f])} onChange={(font) => onStyle({ font })} />
