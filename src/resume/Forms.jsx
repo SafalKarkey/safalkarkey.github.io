@@ -63,13 +63,13 @@ export function ContactForm({ value, onChange, children }) {
                 {children}
             </div>
             <div className="fields">
-                <Field label="Full name" autoComplete="name" placeholder="Maya Gurung" {...bind("name")} />
-                <Field label="Email address" type="email" autoComplete="email" placeholder="maya@example.com" {...bind("email")} />
+                <Field label="Full name" autoComplete="name" placeholder="John Doe" {...bind("name")} />
+                <Field label="Email address" type="email" autoComplete="email" placeholder="john@xyz.com" {...bind("email")} />
                 <Field label="Phone number" type="tel" autoComplete="tel" placeholder="+977 98XXXXXXXX" {...bind("phone")} />
                 <Field
                     label="LinkedIn"
                     prefix="linkedin.com/in/"
-                    placeholder="maya-gurung"
+                    placeholder="john-doe"
                     autoCapitalize="none"
                     spellCheck={false}
                     {...bind("linkedin")}
