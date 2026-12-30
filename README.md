@@ -1,6 +1,7 @@
 # Safal Karki | Portfolio
 
-React (Vite) implementation of the terminal-inspired personal portfolio.
+Personal portfolio, built with React and Vite. The illustrated range in the hero is generated in
+`src/components/Scene.jsx`; page content lives in `src/data.js` and `src/App.jsx`.
 
 ## Live site
 

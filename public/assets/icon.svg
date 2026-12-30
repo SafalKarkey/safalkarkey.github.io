@@ -1,3 +1,1 @@
-<svg width="150" height="90" xmlns="http://www.w3.org/2000/svg">
-    <text x="10" y="70" font-size="80" font-weight="bold" font-family="Arial" fill="#00ff51">SK</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#c21f3a"/><path d="M4 54 27 14l5 8 4-6 24 38Z" fill="#fff"/><path d="M4 54 27 14l3 14-6 9 7 17Z" fill="#0d2f42"/></svg>

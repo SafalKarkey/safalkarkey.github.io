@@ -3,21 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Safal Karki, AI security engineer</title>
     <meta
       name="description"
-      content="Safal Karki - security engineer focused on SecOps, VAPT, SOC/SIEM, and DevOps security integration."
+      content="Safal Karki is an AI security engineer in Nepal, working across LLM red teaming, SIEM detection, penetration testing and cloud security."
     />
-    <title>Safal Karki · Security Engineer</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://safalkarki7.com.np/" />
+    <meta property="og:title" content="Safal Karki, AI security engineer" />
+    <meta property="og:description" content="I test LLM agents, map attack paths and turn what I find into defenses." />
+    <meta property="og:image" content="https://safalkarki7.com.np/assets/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <script>
+      // Before first paint: a saved choice, otherwise day or night as it is in Nepal now (UTC+5:45).
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("portfolio-scene");
+        } catch (e) {}
+        var hour = new Date(Date.now() + 345 * 60000).getUTCHours();
+        document.documentElement.dataset.theme = saved || (hour >= 6 && hour < 18 ? "light" : "dark");
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,100..800&family=JetBrains+Mono&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body data-theme="dark">
+  <body>
     <div id="root"></div>
+    <noscript>
+      Safal Karki, AI security engineer in Nepal. This page needs JavaScript. Write to contact@safalkarki7.com.np or see
+      github.com/SafalKarkey.
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
