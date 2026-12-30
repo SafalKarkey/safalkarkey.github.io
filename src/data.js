@@ -6,7 +6,7 @@ export const SOCIALS = [
     { label: "X", href: "https://x.com/safalkarkey" },
 ];
 
-export const USEFUL_LINKS = [{ label: "Resume builder", href: "/resume" }, { label: "Blog", href: "/blog" }];
+export const USEFUL_LINKS = [{ label: "Resume builder", href: "/resume" }, { label: "Blog", href: "/" }, { label: "Kathmandu lake", href: "/lake" }];
 
 export const NAV = [
     { id: "about", label: "About" },

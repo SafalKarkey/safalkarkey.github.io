@@ -52,7 +52,7 @@ function Header({ night, onToggle }) {
                         {n.label}
                     </a>
                 ))}
-                <a href="/blog">Blog</a>
+                <a href="/blog"></a>
             </nav>
             <button type="button" className="icon" onClick={onToggle} aria-label={night ? "Switch to daylight" : "Switch to night"}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">

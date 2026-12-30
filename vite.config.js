@@ -14,9 +14,9 @@ export default defineConfig({
   },
   build: {
     rolldownOptions: {
-      // resume.html is served at /resume, by Vite in dev and by Cloudflare Pages.
+      // resume.html and lake.html are served at /resume and /lake, by Vite in dev and by Cloudflare Pages.
       // blog/shell.html is the empty page that functions/blog fills with posts.
-      input: ["index.html", "resume.html", "blog/shell.html"].map((file) => path.resolve(root, file)),
+      input: ["index.html", "resume.html", "lake.html", "blog/shell.html"].map((file) => path.resolve(root, file)),
     },
   },
 });

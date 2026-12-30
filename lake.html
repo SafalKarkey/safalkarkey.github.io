@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>The lake that became Kathmandu, Safal Karki</title>
+    <meta
+      name="description"
+      content="Kathmandu's valley was once a lake. Cut the gorge, let the water out and watch the city rise, on real terrain under the real sky."
+    />
+    <meta name="theme-color" content="#061722" />
+    <link rel="canonical" href="https://safalkarki7.com.np/lake" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://safalkarki7.com.np/lake" />
+    <meta property="og:title" content="The lake that became Kathmandu" />
+    <meta property="og:description" content="Cut the gorge, let the water out and watch the city rise, on real terrain under the real sky." />
+    <meta property="og:image" content="https://safalkarki7.com.np/lake/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,100..800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body data-step="loading">
+    <canvas id="view" tabindex="0" aria-label="The Kathmandu valley in three dimensions. Drag to look around, scroll to move closer, or use the arrow keys, plus and minus."></canvas>
+    <div id="labels"></div>
+
+    <a class="home" href="/">Safal Karki</a>
+    <button id="sound" class="round" type="button" aria-pressed="false" aria-label="Sound">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" /><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="mute" d="m16 9.5 5 5m0-5-5 5" /></svg>
+    </button>
+
+    <main id="story">
+      <div id="words">
+        <h1>The lake that became Kathmandu</h1>
+        <p id="line" aria-live="polite">Filling the valley</p>
+        <div id="fill" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"></svg><output></output></div>
+        <div class="choices"><button id="go" class="btn solid" type="button" hidden></button><button id="skip" class="btn" type="button" hidden>Skip to today</button></div>
+      </div>
+    </main>
+    <p id="gauge" hidden><b></b><span></span></p>
+
+    <section id="dock" aria-label="Controls" hidden>
+      <div class="time">
+        <label for="hour">Time of day</label><output id="clock" for="hour"></output>
+        <input id="hour" type="range" min="0" max="24" step="0.01" />
+        <button id="now" type="button">Now</button>
+      </div>
+      <div class="water">
+        <label for="level">Bring back the lake</label><output id="depth" for="level"></output>
+        <input id="level" type="range" min="0" max="1" step="0.001" value="0" />
+      </div>
+      <div class="visit">
+        <label for="place">Go to</label>
+        <select id="place"></select>
+        <button id="again" type="button">Start again</button>
+        <button id="about" type="button" aria-haspopup="dialog">About</button>
+      </div>
+    </section>
+
+    <dialog id="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title" tabindex="-1" autofocus>What is real here</h2>
+      <p><strong>The legend.</strong> The Swayambhu Purana tells of a lake with a shining lotus. Manjushri came to see it, cut the hills with his sword and let the water out, so that people could live there. The lotus came to rest as the hill of Swayambhu.</p>
+      <p><strong>The lake.</strong> It did exist, and its clay lies under the city. Fill today's valley to 1,400 m and only one gap in the rim needs closing: a gorge in the south, where the Bagmati still leaves. Swayambhu stays dry as an island. Legend puts the cut at Chobhar, 10 km upstream; the terrain needs it here.</p>
+      <p><strong>The city.</strong> <span id="count"></span> buildings stand on their true outlines, with heights measured from satellites; those are typically within about 3 m. Roads follow OpenStreetMap, with their real widths where known. The ground and the roofs are satellite photographs from 2023 and 2024, straightened so that every roof sits on its own walls. More than 700,000 trees stand where a canopy survey found them.</p>
+      <p><strong>The sky and mountains.</strong> The peaks have their true height and place. The sun, moon and stars are where they are over Kathmandu at the time shown.</p>
+      <p><strong>What is invented.</strong> The wall of rock, the order in which the city grows, the faces of the houses, the mist, the traffic and the lit windows. The temples are simple models. The flood runs in a real water simulation, sped up.</p>
+      <p class="credits">Photographs of the city: Maxar Open Data Program, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, modified. Wider imagery: contains modified Copernicus Sentinel data 2021–2025. Terrain: Copernicus DEM, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by the European Union and ESA. Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Building heights: <a href="https://sites.research.google/gr/open-buildings/temporal/">Google Open Buildings 2.5D</a>, CC BY 4.0. Trees: Meta and World Resources Institute canopy height, CC BY 4.0. Stars: <a href="https://github.com/astronexus/HYG-Database">HYG database</a>, CC BY-SA 4.0. Brick and plaster: ambientCG, CC0.</p>
+      <form method="dialog"><button class="btn solid">Close</button></form>
+    </dialog>
+    <noscript>This page draws the Kathmandu valley with JavaScript and WebGL, so it needs both.</noscript>
+    <script type="module" src="/src/lake/main.js"></script>
+  </body>
+</html>
