@@ -40,7 +40,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adju
 body {
     background: var(--bg);
     color: var(--ink);
-    font: 400 18px/1.55 "Anek Devanagari", "Noto Sans Devanagari", system-ui, sans-serif;
+    font: 400 18px/1.55 "Literata", "Anek Devanagari", "Noto Sans Devanagari", system-ui, sans-serif;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
