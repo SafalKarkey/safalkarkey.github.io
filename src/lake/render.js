@@ -1,5 +1,5 @@
 import { bind, buffer, layered, layerTarget, mipmaps, multisampled, program, quad, QUAD, set, target, texture, setup, vao } from "./gl.js";
-import { DAM, LAKE_TOP, LEVELS, PLACES, xz } from "./geo.js";
+import { DAM, LAKE_LOW, LAKE_TOP, LEVELS, PLACES, xz } from "./geo.js";
 import { clamp, cross, looking, multiply, norm, ortho, perspective, smooth, apply } from "./math.js";
 import * as air from "./shaders/air.js";
 import * as land from "./shaders/land.js";
@@ -298,10 +298,10 @@ export class Renderer {
         if (close || S.city > 0.6) this.near.update(cam, S.dt || 0.016, p);
         const back = cam.dir.map((v) => -v), pxAngle = (2 * t) / h;
         const world = {
-            ...this.fixed, ...this.near.uniforms(), uNearOn: close ? 1 : 0, uPxAngle: pxAngle, uRight: right, uBack: back, uTreeFar: this.q.treeFar, uTr: this.tr.tex, uMs: this.ms.tex, uSky: this.sky.tex, uAP: this.ap.tex, uAmb: this.amb.tex, uSh: this.sh.tex, uShM: this.shM.tex, uBox: this.box.tex,
+            ...this.fixed, ...this.near.uniforms(), uNearOn: close ? 1 : 0, uEye: [cam.pos[0], cam.pos[2]], uShown: 1e9, uPxAngle: pxAngle, uRight: right, uBack: back, uTreeFar: this.q.treeFar, uTr: this.tr.tex, uMs: this.ms.tex, uSky: this.sky.tex, uAP: this.ap.tex, uAmb: this.amb.tex, uSh: this.sh.tex, uShM: this.shM.tex, uBox: this.box.tex,
             uCam: cam.pos, uSun: S.sun, uMoon: S.moon, uSunE: S.sunE, uMoonE: S.moonE, uGlow: S.glow, uNight: S.night, uTime: S.time, uHaze: S.haze, uAlt: alt, uAPfar: AP_FAR,
             uVPmain: vp, uVP: vp, uSkyM: skyM, uCut: S.cut, uErode: S.erode, uLevel: S.level, uCity: S.city, uWet: S.wet, uClip: 0, uRange: this.q.range, uSimRect: this.simRect, uEta: this.eta.tex, uFlow: this.flow.tex,
-            uSimOn: 0, uReflectOn: 0, uReflect: this.reflect.tex, uRes: [w, h], uPx: Math.max(1, h / 900), uFocal: h / (2 * t), uLit: S.lit, uMist: S.mist, uMistTop: S.mistTop, uFrame: this.frame, uCirrus: S.cirrus, uDraining: S.simOn ? 1 : 0, ...rays,
+            uSimOn: 0, uReflectOn: 0, uReflect: this.reflect.tex, uRes: [w, h], uPx: Math.max(1, h / 900), uFocal: h / (2 * t), uLit: S.lit, uMist: S.mist, uMistTop: S.mistTop, uCirrus: S.cirrus, uDraining: S.simOn ? 1 : 0, ...rays,
         };
         gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.depthMask(true);
         if (this.frame > 60 && this.frame % 24 === 0) this.warm(world);
@@ -327,36 +327,52 @@ export class Renderer {
         // Shadows of buildings and temples around the point being looked at
         let boxOn = 0;
         const height = cam.pos[1] - this.groundRaw(cam.pos[0], cam.pos[2]);
-        const reach = clamp(cam.dist * 1.25, 500, 5200), boxVP = this.lightMatrix(S, L, cam, reach);
+        // The map is drawn from a fixed spot in fixed steps of size, and again only when something in it has changed.
+        const want = clamp(cam.dist * 1.25, 500, 5200), step = Math.log2(want / 500) * 2;
+        if (this.boxStep === undefined || step > this.boxStep || step < this.boxStep - 1.25) this.boxStep = Math.ceil(step - 1e-6);
+        const reach = 500 * 2 ** (this.boxStep / 2), grid = reach / 8, ahead = Math.min(cam.dist, want), snap = (v, g) => Math.round(v / g) * g;
+        const ax = snap(cam.pos[0] + cam.dir[0] * ahead, grid), az = snap(cam.pos[2] + cam.dir[2] * ahead, grid), from = [ax, this.groundRaw(ax, az), az], eye = [snap(cam.pos[0], 40), snap(cam.pos[2], 40)];
+        let boxVP = this.boxVP;
         if (S.city > 0.02 && L[1] > 0.02 && height < 6500) {
             boxOn = 1;
-            bind(gl, this.box);
-            gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-            setup(gl, p.cityS, world, { uBoxVP: boxVP, uPart: 0, uChunkSize: this.data.city.size });
-            const c0 = [cam.pos[0] + cam.dir[0] * Math.min(cam.dist, reach), 0, cam.pos[2] + cam.dir[2] * Math.min(cam.dist, reach)], size = this.data.city.size;
-            for (const c of this.data.city.chunks) {
-                const d = Math.hypot(c.x + size / 2 - c0[0], c.z + size / 2 - c0[2]);
-                if (d > reach * 1.2 + size) continue;
-                set(gl, p.cityS, "uChunk", [c.x, c.z]);
-                gl.bindVertexArray(c.vao);
-                gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, Math.ceil(c.count * clamp(2600 / reach, 0.35, 1) * this.q.density));
-            }
-            this.drawMonuments(p.monS, { ...world, uBoxVP: boxVP }, S);
-            if (close) {
-                setup(gl, p.planS, world, { uBoxVP: boxVP });
-                this.near.drawPlans(set1(p.planS), null, cam.pos, [c0[0], c0[2]], reach * 1.2);
-                if (reach < 2200 && height < 1200) {
-                    // trees turn to face the light
-                    const lr = norm(cross([0, 1, 0], L)); setup(gl, p.woodS, world, { uBoxVP: boxVP, uRight: lr, uBack: L });
-                    this.near.drawTrees(set1(p.woodS), Math.min(this.q.treeFar, reach * 1.6), null, cam.pos);
+            const trees = close && reach < 2200 && height < 1200;
+            const now = [from, reach, L.map((v) => v.toFixed(3)), S.city, S.stupa, S.lotus, close, trees && eye, this.near.version, this.q.density].join();
+            if (now !== this.boxKey) {
+                this.boxKey = now;
+                boxVP = this.boxVP = this.lightMatrix(L, from, reach);
+                this.boxFrom = from;
+                const there = { ...world, uCam: from, uBoxVP: boxVP };
+                bind(gl, this.box);
+                gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+                setup(gl, p.cityS, there, { uPart: 0, uChunkSize: this.data.city.size });
+                const size = this.data.city.size;
+                for (const c of this.data.city.chunks) {
+                    const d = Math.hypot(c.x + size / 2 - ax, c.z + size / 2 - az);
+                    if (d > reach * 1.2 + size) continue;
+                    set(gl, p.cityS, "uChunk", [c.x, c.z]);
+                    gl.bindVertexArray(c.vao);
+                    gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, Math.ceil(c.count * clamp(2600 / reach, 0.35, 1) * this.q.density));
                 }
+                this.drawMonuments(p.monS, there, S);
+                if (close) {
+                    setup(gl, p.planS, there);
+                    this.near.drawPlans(set1(p.planS), null, from, [ax, az], reach * 1.2);
+                    if (trees) {
+                        // trees turn to face the light
+                        const lr = norm(cross([0, 1, 0], L)); setup(gl, p.woodS, there, { uRight: lr, uBack: L, uEye: eye });
+                        this.near.drawTrees(set1(p.woodS), Math.min(this.q.treeFar, reach * 1.6), null, [eye[0], 0, eye[1]]);
+                    }
+                }
+                gl.disable(gl.POLYGON_OFFSET_FILL);
             }
-            gl.disable(gl.POLYGON_OFFSET_FILL);
+            // the same map, seen from where the camera is now
+            const f = this.boxFrom;
+            boxVP = multiply(this.boxVP, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cam.pos[0] - f[0], cam.pos[1] - f[1], cam.pos[2] - f[2], 1]));
         }
         Object.assign(world, { uBoxVP: boxVP, uBoxOn: boxOn });
 
         // The mountains upside down, for the lake to reflect
-        const lake = S.level > LAKE_TOP - 175;
+        const lake = S.level > LAKE_LOW + 1; // drained, it would lie unseen below the valley
         if (lake && this.q.reflect) {
             const pos = [cam.pos[0], 2 * S.level - cam.pos[1], cam.pos[2]];
             const flip = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -373,17 +389,21 @@ export class Renderer {
         bind(gl, this.msaa || this.hdr);
         gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
         gl.clear(gl.DEPTH_BUFFER_BIT);
-        setup(gl, p.land, world);
-        this.drawNodes(nodes);
-        if (S.city > 0) {
-            setup(gl, p.city, world, { uChunkSize: this.data.city.size, uPart: 0 });
-            for (const c of chunks) { set(gl, p.city, "uChunk", [c.x, c.z]); gl.bindVertexArray(c.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, c.draw); }
-            for (const part of [1, 2]) { set(gl, p.city, "uPart", part); for (const c of chunks) if (c.d < 2300) { set(gl, p.city, "uChunk", [c.x, c.z]); gl.bindVertexArray(c.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, Math.ceil(c.draw * smooth(2300, 900, c.d))); } }
-        }
+        // buildings before the ground, which costs the most to colour and is mostly behind them
         this.drawMonuments(p.mon, world, S);
         if (close) {
             setup(gl, p.plan, world);
             this.near.drawPlans(set1(p.plan), planes, cam.pos);
+        }
+        if (S.city > 0) {
+            setup(gl, p.city, world, { uChunkSize: this.data.city.size, uPart: 0 });
+            const draw = (c, part) => { const n = part * 1.18 + 1; set(gl, p.city, "uShown", n); set(gl, p.city, "uChunk", [c.x, c.z]); gl.bindVertexArray(c.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 30, Math.min(Math.ceil(n), Math.ceil(c.count * this.q.density))); };
+            for (const c of chunks) draw(c, c.draw);
+            for (const part of [1, 2]) { set(gl, p.city, "uPart", part); for (const c of chunks) if (c.d < 2300) draw(c, c.draw * smooth(2300, 900, c.d)); }
+        }
+        setup(gl, p.land, world);
+        this.drawNodes(nodes);
+        if (close) {
             if (height < 1800) { setup(gl, p.wood, world); this.near.drawTrees(set1(p.wood), this.q.treeFar, planes, cam.pos); }
             if (height < 700 && S.sunE > 0) { setup(gl, p.auto, world, { uPath: this.path }); gl.bindVertexArray(this.autoVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 72, Math.floor(this.carCount * S.traffic)); }
         } else if (S.city < 1 && height < (this.q.easy ? 1300 : 2600)) {
@@ -457,18 +477,13 @@ export class Renderer {
         gl.disable(gl.DEPTH_TEST);
     }
 
-    lightMatrix(S, L, cam, reach) {
-        const d = Math.min(cam.dist, reach), at = [cam.dir[0] * d, 0, cam.dir[2] * d];
-        at[1] = this.groundRaw(cam.pos[0] + at[0], cam.pos[2] + at[2]) - cam.pos[1];
+    lightMatrix(L, from, reach) {
         const view = looking(L.map((v) => -v), Math.abs(L[1]) > 0.98 ? [0, 0, -1] : [0, 1, 0]);
-        const c = apply(view, at, 0);
         // move in whole texels, or the edges of the shadows would crawl
-        const texel = (2 * reach) / this.q.box;
-        const o = ortho(reach, -reach * 2 - c[2] - 2000, reach * 2 - c[2] + 2000);
-        const origin = apply(view, cam.pos, 0);
-        const sx = Math.round((c[0] + origin[0]) / texel) * texel - origin[0], sy = Math.round((c[1] + origin[1]) / texel) * texel - origin[1];
-        const move = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -sx, -sy, 0, 1]);
-        return multiply(o, multiply(move, view));
+        const texel = (2 * reach) / this.q.box, origin = apply(view, from, 0);
+        const [x, y] = [0, 1].map((i) => origin[i] - Math.round(origin[i] / texel) * texel);
+        const move = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, 0, 1]);
+        return multiply(ortho(reach, -reach * 2 - 2000, reach * 2 + 2000), multiply(move, view));
     }
 
     visibleChunks(cam, planes, S) {
@@ -479,7 +494,7 @@ export class Renderer {
             if (d > 26000) continue;
             if (planes.some((q) => q[0] * x + q[1] * y + q[2] * z + q[3] < -(Math.abs(q[0]) + Math.abs(q[2])) * half - Math.abs(q[1]) * 260)) continue;
             c.d = d;
-            c.draw = Math.ceil(c.count * clamp((this.q.cityRange / Math.max(d, 1)) ** 1.3, 0.06, 1) * this.q.density);
+            c.draw = c.count * clamp((this.q.cityRange / Math.max(d, 1)) ** 1.3, 0.06, 1) * this.q.density;
             out.push(c);
         }
         return out.sort((a, b) => a.d - b.d);

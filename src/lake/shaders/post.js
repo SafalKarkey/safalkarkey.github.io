@@ -2,14 +2,14 @@ import { AIR, GROUND, LIT, NOISE, SURFACE } from "./common.js";
 
 /* Fog on the valley floor, marched through at half size */
 export const mistFS = `${GROUND}${AIR}${LIT}${NOISE}${SURFACE}
-in vec2 uv;out vec4 o;uniform sampler2D uDepth,uAux;uniform sampler3D uN3;uniform vec3 uRayX,uRayY,uRayZ;uniform vec2 uClipZ;uniform float uMist,uMistTop,uFrame,uCity,uLevel;
+in vec2 uv;out vec4 o;uniform sampler2D uDepth,uAux;uniform sampler3D uN3;uniform vec3 uRayX,uRayY,uRayZ;uniform vec2 uClipZ;uniform float uMist,uMistTop,uCity,uLevel;
 void main(){
  vec2 q=uv*2.-1.;vec3 ray=uRayZ+uRayX*q.x+uRayY*q.y;float len=length(ray);vec3 v=ray/len;
  float z=texture(uDepth,uv).r*2.-1.,d=2.*uClipZ.x*uClipZ.y/(uClipZ.y+uClipZ.x-z*(uClipZ.y-uClipZ.x))*len;if(texture(uDepth,uv).r>=.99999)d=9e4;
  float top=uMistTop+190.,bot=1000.,a=0.,b=min(d,52000.);
  if(abs(v.y)>1e-4){float t0=(top-uCam.y)/v.y,t1=(bot-uCam.y)/v.y;a=max(a,min(t0,t1));b=min(b,max(t0,t1));}else if(uCam.y>top){o=vec4(0,0,0,1);return;}
  if(b<=a||uMist<=0.){o=vec4(0,0,0,1);return;}
- float j=ign(gl_FragCoord.xy+5.588238*mod(uFrame,64.)),T=1.;vec3 S=vec3(0),L=toLight();float c=dot(v,L),ph=phM(c)*.75+.045;vec3 sun=sunlight(uMistTop),amb=ambient(vec3(0,1,0))*.1;float mean=0.,ws=0.;
+ float j=ign(gl_FragCoord.xy+5.588238*0.),T=1.;vec3 S=vec3(0),L=toLight();float c=dot(v,L),ph=phM(c)*.75+.045;vec3 sun=sunlight(uMistTop),amb=ambient(vec3(0,1,0))*.1;float mean=0.,ws=0.;
  const float N=30.;float r=(b+300.)/(a+300.);
  for(float i=0.;i<N;i++){
   float t=(a+300.)*pow(r,(i+j)/N)-300.,dt=(t+300.)*(pow(r,1./N)-1.);vec3 p=uCam+v*t;p.y+=t*t*6.77e-8;

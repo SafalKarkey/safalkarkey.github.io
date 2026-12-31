@@ -7,6 +7,7 @@ import { Sound } from "./audio.js";
 import { clamp, ease, mix, smooth } from "./math.js";
 import { atHour, clockText, hourOf, sunMoon } from "./sky.js";
 import { load } from "./data.js";
+import { graphics, hint } from "./graphics.js";
 
 // The valley from west to east through the old city, in metres: the loading bar fills it with water
 const PROFILE = [1418,1403,1406,1387,1387,1380,1379,1391,1408,1423,1493,1471,1416,1370,1347,1329,1325,1338,1331,1296,1291,1293,1297,1295,1298,1291,1286,1301,1305,1306,1300,1293,1290,1294,1302,1297,1298,1306,1314,1317,1312,1299,1307,1317,1333,1335,1323,1330,1334,1327,1324,1328,1329,1312,1308,1310,1317,1320,1336,1353,1352,1363,1371,1372,1368,1358,1366,1356,1342,1334,1346,1342,1353,1362,1371,1368,1356,1363,1349,1359,1369,1374,1412,1514,1591,1650,1698,1733,1722,1753,1790,1772,1776,1770,1843,1928,2014,1974,1788,1638];
@@ -26,7 +27,6 @@ const QUALITY = {
     // graphics built into the processor
     light: { msaa: 2, dpr: 1, shadow: 1024, box: 1024, density: 0.55, range: 2, cityRange: 1500, reflect: true, traffic: 0.06, trees: 120, plans: 430, treeFar: 420, fancy: false, sharp: true, easy: true },
 };
-const BUILT_IN = /Intel|UHD|Iris|Vega|Radeon(\(TM\))? (\d{3}M|Graphics)|Basic Render|SwiftShader|llvmpipe/i;
 
 /* Everything the picture depends on */
 const S = {
@@ -79,7 +79,7 @@ function light() {
     const h = S.hour;
     S.lit = Math.min(1, S.night) * (h > 12 ? mix(0.5, 0.2, smooth(20.5, 23.8, h)) : mix(0.1, 0.34, smooth(4.5, 6.2, h)));
     // winter fog lies in the valley from before dawn until the sun has worked on it
-    if (step === "free") { const f = h < 12 ? smooth(1, 5.5, h) * smooth(9.6, 7.4, h) : 0; S.mist += (0.02 + 0.42 * f - S.mist) * 0.06; S.mistTop = 1395; }
+    if (step === "free") { const f = h < 12 ? smooth(1, 5.5, h) * smooth(9.6, 7.4, h) : 0; S.mist += (0.42 * f - S.mist) * 0.06; S.mistTop = 1395; }
     S.traffic = h > 5 && h < 21 ? 1 : mix(0.12, 0.75, h >= 21 ? smooth(24, 21, h) : smooth(3.5, 5, h));
 }
 
@@ -386,7 +386,7 @@ function fit() {
 }
 
 // Draw fewer pixels when frames come late, and more again when there is time to spare
-const pace = { sum: 0, n: 0, calm: 0 };
+const pace = { sum: 0, n: 0, calm: 0, tries: 0 };
 function keepPace(dt) {
     if (dt > 0.25) return;
     pace.sum += dt;
@@ -399,8 +399,8 @@ function keepPace(dt) {
         // fewer pixels were not enough, so draw less of the city and shorter ranges too
         view.q = { ...view.q, density: view.q.density * 0.6, cityRange: view.q.cityRange * 0.6, range: Math.max(1.8, view.q.range * 0.8), trees: Math.round(view.q.trees * 0.6), reflect: view.q.density > 0.6 };
     }
-    if (mean > late && scale > least) { scale = Math.max(least, scale * (mean > late * 1.7 ? 0.7 : 0.85)); pace.calm = 0; }
-    else if (mean < spare && scale < 1 && ++pace.calm > 10) { scale = Math.min(1, scale * 1.12); pace.calm = -20; }
+    if (mean > late && scale > least) { if (pace.rose) pace.tries++; scale = Math.max(least, scale * (mean > late * 1.7 ? 0.7 : 0.85)); pace.calm = 0; pace.rose = false; }
+    else if (mean < spare && scale < 1 && ++pace.calm > 10 * 2 ** Math.min(pace.tries, 4)) { scale = Math.min(1, scale * 1.12); pace.calm = -20; pace.rose = true; } // wait longer each time it proves too much, or the picture would keep changing
 }
 
 let last = 0;
@@ -462,10 +462,11 @@ async function start() {
     if (!gl) { fail("This page needs WebGL 2, which is not available here. Try another browser, or turn on graphics acceleration."); return; }
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fail("The graphics were interrupted. Reload the page to start again."); });
     const weak = touch || (navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) <= 4;
+    const chip = graphics(gl);
+    hint(chip);
     try {
         const data = await load(weak || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192, progress);
-        const card = gl.getExtension("WEBGL_debug_renderer_info"), name = card ? String(gl.getParameter(card.UNMASKED_RENDERER_WEBGL)) : "";
-        const renderer = new Renderer(gl, data, BUILT_IN.test(name) ? QUALITY.light : weak ? QUALITY.low : QUALITY.high);
+        const renderer = new Renderer(gl, data, chip !== "card" ? QUALITY.light : weak ? QUALITY.low : QUALITY.high);
         await renderer.prepare();
         view = renderer;
         $("count").textContent = data.city.count.toLocaleString("en");

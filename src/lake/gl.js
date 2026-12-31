@@ -103,16 +103,16 @@ export function texture(gl, w, h, format, { data = null, source = null, linear =
 }
 
 // Several pictures of one size in one texture, so that they take up one of the 16 places a shader has
-export function layered(gl, w, h, layers, format, { mips = false, repeat = false } = {}) {
+export function layered(gl, w, h, layers, format, { mips = false, levels = 1, repeat = false } = {}) {
     const t = gl.createTexture(), kind = gl.TEXTURE_2D_ARRAY, wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(kind, t);
-    gl.texStorage3D(kind, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : 1, gl[FORMATS[format][0]], w, h, layers);
-    gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texStorage3D(kind, mips ? Math.floor(Math.log2(Math.max(w, h))) + 1 : levels, gl[FORMATS[format][0]], w, h, layers);
+    gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, mips || levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(kind, gl.TEXTURE_WRAP_S, wrap);
     gl.texParameteri(kind, gl.TEXTURE_WRAP_T, wrap);
-    const aniso = mips && gl.getExtension("EXT_texture_filter_anisotropic");
+    const aniso = (mips || levels > 1) && gl.getExtension("EXT_texture_filter_anisotropic");
     if (aniso) gl.texParameteri(kind, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     return { t, w, h, target: kind };
 }

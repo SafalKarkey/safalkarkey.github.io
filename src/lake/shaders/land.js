@@ -37,7 +37,9 @@ void main(){
  if(wm<1.){tn=mix(texture(uN,vec3(uo,2.)),tn,wm);al=mix(texture(uAw,vec3(uo,1.)).rgb,al,wm);}
  vec4 aux=vec4(1,0,0,1);float river=0.,road=0.;
  if(wi>0.){tn=mix(tn,texture(uN,vec3(ui,0.)),wi);al=mix(al,texture(uAi,ui).rgb,wi);aux=mix(aux,texture(uAux,ui),wi);vec2 k=texture(uMask,ui).rg;river=k.r*wi;road=k.g*wi;}
- float px=dist*uPxAngle;{vec2 q=xz;float k=smoothstep(.45,.12,px);if(k>0.)q+=k*((vec2(noise(xz*1.3),noise(xz*1.3+31.))-.5)*.9+(vec2(noise(xz*4.7+3.),noise(xz*4.7+57.))-.5)*.6);al=aerial(al,q,px);}
+ float px=dist*uPxAngle;{vec2 q=xz;float k=smoothstep(.45,.12,px);if(k>0.)q+=k*((vec2(noise(xz*1.3),noise(xz*1.3+31.))-.5)*.9+(vec2(noise(xz*4.7+3.),noise(xz*4.7+57.))-.5)*.6);airX=dFdx(xz);airY=dFdy(xz);al=aerial(al,q,px);}
+ // from here on px is for fine detail: at a slant there is less room for it than the distance says
+ px=max(px,.6*max(length(airX),length(airY)));
  float leafy=clamp((al.g-max(al.r,al.b)*.98)*28.,0.,1.)*wi;al*=mix(vec3(1),vec3(1.12,.98,.9),leafy*.75);
  vec3 n=nrm(tn);float sky=tn.z;
  float slope=1.-n.y,snow=smoothstep(.34,.6,dot(al,vec3(.33)))*smoothstep(3600.,4600.,y);

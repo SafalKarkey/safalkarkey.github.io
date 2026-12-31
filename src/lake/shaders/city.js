@@ -10,7 +10,7 @@ layout(location=0)in uvec3 aB;
 #define aS uvec4(aB.y&255u,aB.y>>8&255u,aB.y>>16&255u,aB.y>>24)
 #define aY (aB.z&65535u)
 #define aO uvec2(aB.z>>16&255u,aB.z>>24)
-uniform vec2 uChunk,uPlanSize;uniform float uChunkSize,uCity,uNearOn;uniform int uPart;uniform sampler2D uPlan;
+uniform vec2 uChunk,uPlanSize;uniform float uChunkSize,uCity,uNearOn;uniform int uPart;uniform float uShown;uniform sampler2D uPlan;
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 vec3 corner(int id,out vec3 n){
  int f=id/6,k=id%6;vec2 q=vec2(k==1||k==2||k==4?1.:-1.,k==2||k==4||k==5?1.:-1.);
@@ -25,6 +25,8 @@ bool house(int id,out vec3 p,out vec3 n,out vec3 size,out vec3 c,out float seed)
  seed=h1(float(aP.x)*.0137+float(aP.y)*.0071+float(aS.w));
  size=vec3(float(aS.x)*.3,float(aS.w)*.3,float(aS.y)*.3);float a=float(aS.z)/256.*3.14159265,g=float(aY)*.05+1100.;
  float up=clamp((uCity*1.12-float(aO.x)/255.)/.07,0.,1.);up=1.-pow(1.-up,3.);
+ // the last of those drawn sink into the ground, so that none appears or goes all at once
+ up*=clamp((uShown-float(gl_InstanceID))/(uShown*.15+1.),0.,1.);
  c=corner(id,n);vec3 l=c*size;
  if(uPart==0){l.y=c.y*(size.y+3.)*up-3.;}
  else{
@@ -45,10 +47,10 @@ void main(){vec3 p,n,s,c;float seed;if(!house(gl_VertexID,p,n,s,c,seed)){gl_Posi
 export const cityFS = `${GROUND}${AIR}${LIT}${NOISE}${SURFACE}${AERIAL}${FACADE}
 in vec3 rel,nn;in vec2 w;flat in vec4 id;flat in vec2 dim;layout(location=0)out vec4 o;uniform int uPart;uniform float uPxAngle;uniform sampler2D uAi;
 void main(){
- float d=length(rel),px=d*uPxAngle,gl=0.,ao=1.;vec3 n=normalize(nn),em=vec3(0),al;vec2 xz=rel.xz+uCam.xz;float y=rel.y+dot(rel.xz,rel.xz)*6.77e-8+uCam.y;
+ float d=length(rel),px=d*uPxAngle,gl=0.,ao=1.;vec3 n=normalize(nn),em=vec3(0),al;vec2 xz=rel.xz+uCam.xz;float y=rel.y+dot(rel.xz,rel.xz)*6.77e-8+uCam.y;airX=dFdx(xz);airY=dFdy(xz);float slant=max(px,.6*max(length(dFdx(rel)),length(dFdy(rel))));
  if(uPart==2){al=id.x<.6?vec3(.018,.019,.021):vec3(.30,.31,.32);gl=.35;}
- else if(id.z>.5){al=aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,xz,px);vec2 e=dim-abs(w);al*=mix(1.,.72+.28*smoothstep(0.,1.6,min(e.x,e.y)),smoothstep(.8,.2,px))*(.9+.2*noise(xz*.9));}
- else em=facade(w,dim.x*2.,dim.y,id.x,fract(id.x*7.7+id.w*.37),id.y,px,al,gl,ao);
+ else if(id.z>.5){al=aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,xz,px);vec2 e=dim-abs(w);al*=mix(1.,.72+.28*smoothstep(0.,1.6,min(e.x,e.y)),smoothstep(.8,.2,slant))*(.9+.2*noise(xz*.9));}
+ else em=facade(w,dim.x*2.,dim.y,id.x,fract(id.x*7.7+id.w*.37),id.y,slant,al,gl,ao);
  float sh=landShadow(xz)*boxShadow(rel,n);vec3 c=shade(al,n,rel,em,gl,ao,sh,y);c+=al*vec3(1.,.55,.2)*uNight*.0036*(id.z>.5?0.:exp(-w.y*.24));o=vec4(through(c,rel),1.);}`;
 
 export const cityShadowVS = `${CITY_IN}uniform mat4 uBoxVP;uniform vec3 uCam;void main(){vec3 p,n,s,c;float seed;if(!house(gl_VertexID,p,n,s,c,seed)){gl_Position=vec4(2,2,2,1);return;}gl_Position=uBoxVP*vec4(p-uCam,1.);}`;

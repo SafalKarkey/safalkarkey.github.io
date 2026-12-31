@@ -8,6 +8,7 @@ const DIR = "/lake/near/";
 const Q = 2460; // side of one file, metres
 const CELL = 410; // side of one mesh of buildings
 const TILE = 512;
+const MIPS = 4; // each square also comes at 256, 128 and 64 px, for when it is seen from afar or at a slant
 const RES = [0.6, 1.2, 2.4, 4.8];
 const PAINTED = [[2048, 0.25], [2048, 1]];
 const { x: X0, z: Z0, sx: SX, sz: SZ } = LEVELS[0];
@@ -28,7 +29,8 @@ export class Near {
         this.files = new Map();
         this.busy = 0;
         this.cells = new Map();
-        this.air = layered(gl, TILE * 4, TILE * 4, RES.length, "srgb", { repeat: true });
+        this.air = layered(gl, TILE * 4, TILE * 4, RES.length, "srgb", { repeat: true, levels: MIPS });
+        this.version = 0; // changes with everything that casts a shadow
         this.owner = new Float32Array(4 * 16 * 4).fill(1e9);
         for (let i = 2; i < this.owner.length; i += 4) this.owner[i] = 0;
         this.slots = Array.from({ length: 64 }, () => null);
@@ -90,12 +92,19 @@ export class Near {
                 if (this.slots[s] === key || this.busy >= 8 || !this.index.air.has(key)) continue;
                 this.slots[s] = key;
                 this.busy++;
-                this.image(`${key}.avif`).then((b) => {
-                    if (this.slots[s] !== key) { b.close(); return; }
+                this.image(`${key}.avif`).then(async (b) => {
+                    const all = [b];
+                    for (let m = 1; m < MIPS; m++) all.push(await createImageBitmap(all[m - 1], { resizeWidth: TILE >> m, resizeHeight: TILE >> m, resizeQuality: "medium" }));
+                    return all;
+                }).then((all) => {
+                    if (this.slots[s] !== key) { all.forEach((b) => b.close()); return; }
                     gl.activeTexture(gl.TEXTURE0);
                     gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.air.t);
-                    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (s % 4) * TILE, (Math.floor(s / 4) % 4) * TILE, l, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, b);
-                    b.close();
+                    all.forEach((b, m) => {
+                        const n = TILE >> m;
+                        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, m, (s % 4) * n, (Math.floor(s / 4) % 4) * n, l, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, b);
+                        b.close();
+                    });
                     owner.set([x, z, 0.001, 0], s * 4);
                 }).catch(() => { if (this.slots[s] === key) this.slots[s] = null; }).finally(() => { this.busy--; });
                 owner[s * 4 + 2] = 0;
@@ -138,7 +147,7 @@ export class Near {
             const r = m.get(c) || { x: ((c % 100) - 19.5) * 300, z: (Math.floor(c / 100) - 19.5) * 300, first: k, count: 0, pad: 0 };
             r.count++; r.pad = Math.max(r.pad, long); m.set(c, r);
         });
-        for (const p of this.paint) p.at = null; // new roads: paint again
+        for (const p of this.paint) p.old = true; // new roads: paint again, and show the old ones until then
         const b = buffer(gl, sorted);
         return { runs: runs.map((m) => [...m.values()]), b, vao: vao(gl, [[b, [[0, 4, gl.FLOAT, false, 32, 0, 1], [1, 4, gl.FLOAT, false, 32, 16, 1]]]]) };
     }
@@ -149,10 +158,11 @@ export class Near {
         let painted = false;
         this.paint.forEach((t, k) => {
             const step = t.res * 128, sx = Math.round((x - t.size / 2) / step) * step, sz = Math.round((z - t.size / 2) / step) * step;
-            if (t.at && Math.hypot(t.at[0] - sx, t.at[1] - sz) < t.size * 0.12) return;
+            if (t.at && !t.old && Math.hypot(t.at[0] - sx, t.at[1] - sz) < t.size * 0.12) return;
             if (k === 0 && this.height > 700) return;
             if (painted) return; // one a frame
             painted = true;
+            t.old = false;
             t.at = [sx, sz];
             bind(gl, t);
             gl.disable(gl.DEPTH_TEST);
@@ -191,6 +201,7 @@ export class Near {
         }
         first[256] = n;
         const { gl } = this, b = buffer(gl, out);
+        this.version++;
         return { b, first, vao: vao(gl, [[b, [[0, 1, gl.UNSIGNED_INT, false, 4, 0, 1, true]]]]) };
     }
 
@@ -226,7 +237,9 @@ export class Near {
             pts[k * 2] = x * 0.1 - 300 + X0 + i * Q; pts[k * 2 + 1] = z * 0.1 - 300 + Z0 + j * Q;
         }
         for (let k = 0, first = 0; k < n; first += corners[k], k++) {
-            const cx = Math.floor((pts[first * 2] - X0 + 300) / CELL), cz = Math.floor((pts[first * 2 + 1] - Z0 + 300) / CELL), key = `${i},${j},${cx},${cz}`;
+            let mx = 0, mz = 0; // by its middle, as the simple boxes are, or a house on the line would be drawn twice
+            for (let c = first; c < first + corners[k]; c++) { mx += pts[c * 2] / corners[k]; mz += pts[c * 2 + 1] / corners[k]; }
+            const cx = Math.floor((mx - X0 + 300) / CELL), cz = Math.floor((mz - Z0 + 300) / CELL), key = `${i},${j},${cx},${cz}`;
             let c = this.cells.get(key);
             if (!c) this.cells.set(key, c = { i, j, cx, cz, x: X0 - 300 + (cx + 0.5) * CELL, z: Z0 - 300 + (cz + 0.5) * CELL, list: [], pts });
             c.list.push([first, corners[k], h[k]]);
@@ -249,6 +262,7 @@ export class Near {
     }
 
     mark(c, on) {
+        this.version++;
         if (c.cx < 0 || c.cz < 0 || c.cx >= this.cols || c.cz >= this.rows) return;
         this.ready[c.cz * this.cols + c.cx] = on ? 255 : 0;
         const { gl } = this;
@@ -268,9 +282,9 @@ export class Near {
     }
 
     drawPlans(set, planes, eye, at, reach) {
-        const { gl } = this;
-        for (const c of this.cells.values()) {
-            if (!c.mesh) continue;
+        const { gl } = this, near = (c) => Math.hypot(c.x - eye[0], c.z - eye[2]);
+        // nearest first: what they hide is then never coloured in
+        for (const c of [...this.cells.values()].filter((c) => c.mesh).sort((a, b) => near(a) - near(b))) {
             if (at && Math.hypot(c.x - at[0], c.z - at[1]) > reach + CELL) continue;
             const x = c.x - eye[0], z = c.z - eye[2];
             if (planes?.some((p) => p[0] * x + p[1] * (1330 - eye[1]) + p[2] * z + p[3] < -(Math.abs(p[0]) + Math.abs(p[2])) * CELL * 0.75 - Math.abs(p[1]) * 300)) continue;
@@ -346,7 +360,10 @@ function house(m, pts, first, n, h, ground, fancy) {
     for (let i = 0; i < n; i++) {
         const a = p[i], b = p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), side = Math.floor((l > long * 0.8 && r(20) < 0.7 ? 0.5 + 0.5 * r(5 + i) : r(5 + i)) * 255);
         m.wall(a[0], a[1], b[0], b[1], y0, top + parapet, y0 - street, l, seed, side, kind);
-        if (parapet > 0.5) m.wall(a[0], a[1], b[0], b[1], top, top + parapet, 0, l, seed, 0, 205, -1);
+        if (parapet > 0.5) { // its inner face stands a little way in: two faces in one place flicker
+            const ix = (-(b[1] - a[1]) / (l || 1)) * 0.12, iz = ((b[0] - a[0]) / (l || 1)) * 0.12;
+            m.wall(a[0] + ix, a[1] + iz, b[0] + ix, b[1] + iz, top, top + parapet, 0, l, seed, 0, 205, -1);
+        }
         // floors that jut out above the street, with a railing
         if (fancy && l > 4.5 && h > 6 && side > 128 && r(40 + i) < 0.42) {
             const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = dz, nz = -dx, w = Math.min(l * 0.42, 1.4 + r(60 + i) * 2.4), mid = l * (0.35 + 0.3 * r(70 + i)), ox = a[0] + dx * mid + nx * 0.55, oz = a[1] + dz * mid + nz * 0.55;

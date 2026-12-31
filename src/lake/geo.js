@@ -16,6 +16,9 @@ export const LEVELS = [
     level("outer", 84.05, 27.05, 87.55, 28.95, 1024, 632, 8),
 ];
 
+// Where the detailed aerial map has photographs: west, north, east, south. Its files hold black or smeared pixels beyond.
+export const PHOTO = [-3940, -10560, 15500, 10550];
+
 /* The one gap in the rim below 1,400 m: the gorge by which the Bagmati leaves the valley. */
 export const DAM = { at: xz(85.2706, 27.578), along: [0.66, 0.751] };
 export const LAKE_TOP = 1400;

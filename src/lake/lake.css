@@ -17,6 +17,11 @@ html, body { height: 100%; overflow: hidden; background: #061722; color: #fff; o
 .round svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .round[aria-pressed="true"] .mute, .round[aria-pressed="false"] .waves { display: none; }
 
+#graphics { position: fixed; z-index: 1; top: clamp(14px, 2.4vw, 28px); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto; gap: 2px 18px; align-items: center; width: min(620px, calc(100vw - 2 * var(--edge) - 330px)); padding: 14px 18px; border-radius: 8px; background: rgb(6 23 34 / 0.88); font-size: 16px; line-height: 1.35; }
+#graphics b { font-weight: 700; }
+#graphics p { grid-column: 1; }
+#graphics .btn { grid-area: 1 / 2 / span 2; background: rgb(255 255 255 / 0.16); }
+
 #story { position: fixed; inset: auto var(--edge) max(clamp(28px, 6vh, 64px), env(safe-area-inset-bottom)); pointer-events: none; }
 #words { display: grid; gap: 14px; justify-items: start; }
 h1 { max-width: 9em; font-size: clamp(40px, 6.2vw, 92px); line-height: 0.98; text-shadow: 0 0 60px rgb(3 14 22 / 0.55); transition: opacity 0.9s, transform 0.9s; }
@@ -90,6 +95,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bo
 #notes .credits { font-size: 16px; color: var(--on-dark-soft); }
 
 @media (max-width: 860px) {
+    #graphics { top: 76px; width: calc(100vw - 2 * var(--edge)); }
     #dock { grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 16px; }
     #dock .visit { grid-column: 1 / -1; }
     #dock .visit label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

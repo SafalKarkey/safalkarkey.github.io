@@ -1,16 +1,20 @@
+import { PHOTO } from "../geo.js";
 import { AIR, BEND, GROUND, LIT, NOISE, SURFACE } from "./common.js";
 
 /* The aerial map, streamed in squares at four scales. Each scale is a texture that wraps round, 4 squares wide;
    uAirMap says which square is in each place, and how far it has faded in. */
 export const AERIAL = `
 uniform sampler2DArray uAir;uniform sampler2D uAirMap;
-vec4 airLevel(int l,vec2 p,float size){vec2 t=floor(p/size);ivec2 s=ivec2(mod(t,4.));vec4 o=texelFetch(uAirMap,ivec2(s.x,s.y+l*4),0);if(o.x!=t.x||o.y!=t.y||o.z<=0.)return vec4(0);
- vec2 uv=p/(size*4.);vec3 c=textureLod(uAir,vec3(uv,float(l)),0.).rgb;return vec4(c,o.z*step(.004,dot(c,vec3(1))));}
+// how far the map moves from one pixel to the next: set by main before anything branches
+vec2 airX=vec2(2.5,0),airY=vec2(0,2.5);
+// lays one scale under what the finer ones have already covered
+void airLevel(int l,vec2 p,float size,float k,inout vec4 sum){k*=1.-sum.a;if(k<=.004)return;vec2 t=floor(p/size);ivec2 s=ivec2(mod(t,4.));vec4 o=texelFetch(uAirMap,ivec2(s.x,s.y+l*4),0);if(o.x!=t.x||o.y!=t.y||o.z<=0.)return;
+ float m=1./(size*4.);k*=o.z;sum+=vec4(textureGrad(uAir,vec3(p*m,float(l)),airX*m,airY*m).rgb,1.)*k;}
 vec3 aerial(vec3 base,vec2 p,float px){
- vec4 c=airLevel(3,p,2457.6);base=mix(base,c.rgb,c.a);
- if(px<4.){c=airLevel(2,p,1228.8);base=mix(base,c.rgb,c.a);}
- if(px<2.){c=airLevel(1,p,614.4);base=mix(base,c.rgb,c.a);}
- if(px<1.){c=airLevel(0,p,307.2);base=mix(base,c.rgb,c.a);}
+ vec2 e=min(p-vec2(${PHOTO[0]}.,${PHOTO[1]}.),vec2(${PHOTO[2]}.,${PHOTO[3]}.)-p);float in_=smoothstep(0.,250.,min(e.x,e.y));
+ if(in_>0.){vec4 c=vec4(0);
+  airLevel(0,p,307.2,smoothstep(1.,.75,px),c);airLevel(1,p,614.4,smoothstep(2.,1.5,px),c);airLevel(2,p,1228.8,smoothstep(4.,3.,px),c);airLevel(3,p,2457.6,1.,c);
+  base=mix(base,c.rgb/max(c.a,1e-4),c.a*in_);}
  // the haze taken out of the photographs took some red out of the grass with it
  base.r=max(base.r,base.g*.66);base.b=max(base.b,base.g*.36);return base;}
 `;
@@ -76,12 +80,14 @@ export const planShadowVS = `layout(location=0)in vec3 aP;uniform mat4 uBoxVP;un
 // id: seed, side of the house, length of the wall / 60 m, kind; w.y counts from the street
 export const planFS = `${GROUND}${AIR}${LIT}${NOISE}${SURFACE}${AERIAL}${FACADE}
 in vec3 rel,nn;in vec2 w;flat in vec4 id;layout(location=0)out vec4 o;uniform sampler2D uAi;uniform float uPxAngle;uniform vec3 uOrg;
-void main(){float d=length(rel),px=d*uPxAngle;vec3 n=normalize(nn),al,em=vec3(0);vec2 xz=rel.xz+uCam.xz;float y=rel.y+dot(rel.xz,rel.xz)*6.77e-8+uCam.y,gl=0.,ao=1.;int k=int(id.w*255.+.5);
- if(k<100){em=facade(w,id.z*60.,float(k)*.5,id.x,id.y,0.,px,al,gl,ao);}
- else if(k==200){vec3 a=aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,xz,px);float g=noise(xz*1.7)*.5+noise(xz*6.)*.5;vec2 mid=w+uOrg.xz;float cl=smoothstep(.7,.12,px);if(cl>0.){vec3 m=(aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,mid,px)+aerial(a,mid+vec2(1.3,.9),px)+aerial(a,mid-vec2(1.1,1.4),px))/3.;a=mix(a,m*mix(1.,dot(a,vec3(1))/max(dot(m,vec3(1)),.02),.35),cl*.75);}
+void main(){float d=length(rel),px=d*uPxAngle;vec3 n=normalize(nn),al,em=vec3(0);vec2 xz=rel.xz+uCam.xz;airX=dFdx(xz);airY=dFdy(xz);
+ // seen at a slant, a wall or a roof has less room for detail than its distance says
+ float slant=max(px,.6*max(length(dFdx(rel)),length(dFdy(rel))));float y=rel.y+dot(rel.xz,rel.xz)*6.77e-8+uCam.y,gl=0.,ao=1.;int k=int(id.w*255.+.5);
+ if(k<100){em=facade(w,id.z*60.,float(k)*.5,id.x,id.y,0.,slant,al,gl,ao);}
+ else if(k==200){vec3 a=aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,xz,px);float g=noise(xz*1.7)*.5+noise(xz*6.)*.5;vec2 mid=w+uOrg.xz;float cl=smoothstep(.7,.12,slant);if(cl>0.){vec3 m=(aerial(texture(uAi,(xz-RI.xy)/RI.zw).rgb,mid,px)+aerial(a,mid+vec2(1.3,.9),px)+aerial(a,mid-vec2(1.1,1.4),px))/3.;a=mix(a,m*mix(1.,dot(a,vec3(1))/max(dot(m,vec3(1)),.02),.35),cl*.75);}
   float lum=dot(a,vec3(.3,.5,.2)),sat=max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b));bool tin=sat>.09||id.y>.5;vec2 q=mat2(cos(id.x*6.),sin(id.x*6.),-sin(id.x*6.),cos(id.x*6.))*xz;
   float st=fbm(xz*.55+id.x*40.),fineg=noise(xz*14.)*.5+noise(xz*31.)*.5;a*=mix(1.,.62+.76*st,cl);
-  if(tin)a*=1.+(.22*sin(q.x*34.)*smoothstep(.09,.03,px)-.10*step(.97,fract(q.y*.42)))*cl;else a*=mix(1.,.86+.28*fineg,smoothstep(.12,.03,px))*(1.-.16*cl*step(.985,max(fract(q.x*.31),fract(q.y*.27))));al=a;}
+  if(tin)a*=1.+(.22*sin(q.x*34.)*smoothstep(.09,.03,slant)-.10*step(.97,fract(q.y*.42)))*cl;else a*=mix(1.,.86+.28*fineg,smoothstep(.12,.03,slant))*(1.-.16*cl*step(.985,max(fract(q.x*.31),fract(q.y*.27))));al=a;}
  else if(k==201){al=vec3(.25,.24,.22)*(.75+.5*noise(xz*2.));}
  else if(k==202){al=vec3(.016,.017,.019);gl=.35;}
  else if(k==203){al=vec3(.32,.33,.34);gl=.5;}
@@ -90,8 +96,8 @@ void main(){float d=length(rel),px=d*uPxAngle;vec3 n=normalize(nn),al,em=vec3(0)
  float sh=landShadow(xz)*boxShadow(rel,n);vec3 c=shade(al,n,rel,em,gl,ao,sh,y);c+=al*vec3(1.,.55,.2)*uNight*.0036*(k<100?exp(-w.y*.24):0.);o=vec4(through(c,rel),1.);}`;
 
 /* One real tree each: a crown drawn on a square that faces the eye, with leaves cut out of its edge */
-const TREE = `layout(location=0)in uint aT;uniform vec3 uCam;uniform vec2 uOrg;uniform float uTreeFar;out vec2 q;flat out vec4 tr;out vec3 rel;flat out vec3 mid;
-bool tree(vec3 X,vec3 Y,out vec3 r){vec2 p=uOrg+vec2(aT&4095u,aT>>12&4095u)/4095.*2460.;float h=float(aT>>24)*.25,s=fract(float(aT)*.00137+float(aT&255u)*.373),d=distance(p,uCam.xz);p+=vec2(fract(s*71.)-.5,fract(s*37.)-.5);h*=1.-smoothstep(uTreeFar*.8,uTreeFar,d+s*uTreeFar*.12);if(h<.6)return false;
+const TREE = `layout(location=0)in uint aT;uniform vec3 uCam;uniform vec2 uOrg,uEye;uniform float uTreeFar;out vec2 q;flat out vec4 tr;out vec3 rel;flat out vec3 mid;
+bool tree(vec3 X,vec3 Y,out vec3 r){vec2 p=uOrg+vec2(aT&4095u,aT>>12&4095u)/4095.*2460.;float h=float(aT>>24)*.25,s=fract(float(aT)*.00137+float(aT&255u)*.373),d=distance(p,uEye);p+=vec2(fract(s*71.)-.5,fract(s*37.)-.5);h*=1.-smoothstep(uTreeFar*.8,uTreeFar,d+s*uTreeFar*.12);if(h<.6)return false;
  float R=clamp(h*(.30+.16*fract(s*13.)),.9,7.5);int i=gl_VertexID;q=vec2(i==1||i==2||i==4?1.:-1.,i==2||i==4||i==5?1.:-1.);mid=vec3(p.x,ground(p)+h-R*1.05,p.y);r=mid-uCam+(X*q.x+Y*q.y)*R*1.18;tr=vec4(s,h,R,0.);return true;}`;
 const LEAF = `float crown(vec2 q,float s,out float z,out float cl){float r=length(q)*1.18,a=noise(q*2.6+s*91.),b=noise(q*6.5+s*37.),c=noise(q*17.+s*13.);cl=a*.5+b*.33+c*.17;float e=.70+.46*(cl-.18);z=sqrt(max(0.,1.-r*r/(e*e)));return e-r;}`;
 export const treeNearVS = `${GROUND}${BEND}${TREE}uniform mat4 uVP;uniform vec3 uRight,uBack;void main(){gl_Position=vec4(2,2,2,1);vec3 r;if(!tree(uRight,cross(uBack,uRight),r))return;rel=bend(r);gl_Position=uVP*vec4(rel,1.);}`;
